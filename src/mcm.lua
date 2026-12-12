@@ -1,0 +1,52 @@
+if mcm_registry and mcm_registry.register then
+    mcm_registry.register({
+        id = "loot_sparkle",
+        title = "Loot Sparkle",
+        subtitle = "Positional sparkle audio cue for nearby uncollected loot",
+        items = {
+            { type = "header", label = "Settings (cam_user.cfg)" },
+            {
+                type = "bool",
+                var = "ls_enabled",
+                label = "Loot Sparkle Audio",
+                default = 1,
+                desc = "Play a player-only positional sparkle loop on nearby uncollected loot."
+            },
+            {
+                type = "choice",
+                var = "ls_range",
+                label = "Audible Range",
+                default_idx = 3,
+                options = {
+                    { "25", "25 ft", aliases = { "25.0" } },
+                    { "40", "40 ft", aliases = { "40.0" } },
+                    { "55", "55 ft (Default)", aliases = { "55.0" } },
+                    { "70", "70 ft", aliases = { "70.0" } },
+                    { "85", "85 ft", aliases = { "85.0" } }
+                },
+                desc = "Maximum distance in feet at which nearby uncollected loot starts sparkling."
+            },
+            {
+                type = "choice",
+                var = "ls_max_voices",
+                label = "Max Simultaneous Sounds",
+                default_idx = 3,
+                options = {
+                    { "1", "1" },
+                    { "2", "2" },
+                    { "4", "4 (Default)" },
+                    { "6", "6" },
+                    { "8", "8" }
+                },
+                desc = "Maximum number of closest loot sources playing at once (keeps engine sound slots free)."
+            },
+            {
+                type = "bool",
+                var = "ls_include_contained",
+                label = "Include Chest & Belt Loot",
+                default = 1,
+                desc = "Emit sparkle audio from chests, footlockers, and NPCs holding uncollected loot."
+            }
+        }
+    })
+end
