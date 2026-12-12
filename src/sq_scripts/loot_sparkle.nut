@@ -18,8 +18,15 @@ g_LootSparkleState <- {
 	initialized = false,
 	lastPlayer = 0,
 	lastSimTime = -1,
-	lastScanTime = -1,
+	lastConfigTime = -1,
+	lastExpertCheckTime = -1,
 	lastUpdateTime = -1,
+	expertReached = false,
+	cfgEnabled = true,
+	cfgMuteUntilExpert = false,
+	cfgIncludeContained = true,
+	cfgRange = 55.0,
+	cfgMaxVoices = 4,
 	lootIds = [],
 	playing = {},
 	expertTarget = null
@@ -28,8 +35,9 @@ g_LootSparkleState <- {
 class LootSparkleOverlay extends IDarkOverlayHandler {
 	static SAMPLE_NAME = "ae_lootsp";
 	static SOUND_LOOP = 1; // eSoundSpecial.kSoundLoop
-	static SCAN_INTERVAL_MS = 2500;
-	static UPDATE_INTERVAL_MS = 200;
+	static CONFIG_CHECK_INTERVAL_MS = 250;
+	static EXPERT_CHECK_INTERVAL_MS = 500;
+	static UPDATE_INTERVAL_MS = 350;
 	static HYSTERESIS_FT = 5.0;
 
 	function ClampInt(val, minVal, maxVal) {
@@ -282,12 +290,30 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 	}
 
 	function ResolveEmitter(lootObj, player, includeContained) {
-		local cur = lootObj;
-		local visited = {};
-		visited[cur] <- true;
-		local contained = false;
+		local firstHolder = 0;
+		foreach (l in Link.GetAll("Contains", 0, lootObj)) {
+			firstHolder = sLink(l).source;
+			break;
+		}
+		if (firstHolder <= 0 || !Object.Exists(firstHolder)) {
+			if (Property.Possessed(lootObj, "HasRefs") && !Property.Get(lootObj, "HasRefs")) {
+				return 0;
+			}
+			return lootObj;
+		}
+		if (firstHolder == player || Object.InheritsFrom(firstHolder, "Marker")) {
+			return 0;
+		}
+		if (!includeContained) {
+			return 0;
+		}
 
-		for (local hop = 0; hop < 4; hop++) {
+		local cur = firstHolder;
+		local visited = {};
+		visited[lootObj] <- true;
+		visited[cur] <- true;
+
+		for (local hop = 1; hop < 4; hop++) {
 			local holder = 0;
 			foreach (l in Link.GetAll("Contains", 0, cur)) {
 				holder = sLink(l).source;
@@ -299,19 +325,11 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 			if (holder == player || Object.InheritsFrom(holder, "Marker")) {
 				return 0;
 			}
-			contained = true;
 			visited[holder] <- true;
 			cur = holder;
 		}
 
-		if (!contained) {
-			if (Property.Possessed(lootObj, "HasRefs") && !Property.Get(lootObj, "HasRefs")) {
-				return 0;
-			}
-			return lootObj;
-		}
-
-		if (!includeContained || cur <= 0 || !Object.Exists(cur)) {
+		if (cur <= 0 || !Object.Exists(cur)) {
 			return 0;
 		}
 		if (Property.Possessed(cur, "HasRefs") && !Property.Get(cur, "HasRefs")) {
@@ -322,21 +340,10 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 
 	function ScanMissionLoot() {
 		local ids = [];
-		local seen = {};
 		foreach (obj in Object.GetDescendants("Object")) {
-			if (obj <= 0 || (obj in seen)) {
+			if (obj <= 0) {
 				continue;
 			}
-			seen[obj] <- true;
-			if (IsLootObject(obj)) {
-				ids.append(obj);
-			}
-		}
-		foreach (obj in Object.GetDescendants("Physical")) {
-			if (obj <= 0 || (obj in seen)) {
-				continue;
-			}
-			seen[obj] <- true;
 			if (IsLootObject(obj)) {
 				ids.append(obj);
 			}
@@ -408,8 +415,10 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 				st.initialized = true;
 				st.lastPlayer = player;
 				st.lastSimTime = simTime;
-				st.lastScanTime = simTime;
+				st.lastConfigTime = -1;
+				st.lastExpertCheckTime = -1;
 				st.lastUpdateTime = -1000;
+				st.expertReached = false;
 				st.lootIds = ScanMissionLoot();
 				st.expertTarget = ResolveExpertLootTarget();
 				HaltStaleLoops(st.lootIds, player);
@@ -421,20 +430,31 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 			}
 			st.lastSimTime = simTime;
 
-			local enabled = GetConfigInt("ls_enabled", 1) != 0;
-			if (!enabled) {
+			if (st.lastConfigTime < 0 || simTime - st.lastConfigTime >= CONFIG_CHECK_INTERVAL_MS) {
+				st.lastConfigTime = simTime;
+				st.cfgEnabled = GetConfigInt("ls_enabled", 1) != 0;
+				st.cfgMuteUntilExpert = GetConfigInt("ls_mute_until_expert_loot", 0) != 0;
+				st.cfgIncludeContained = GetConfigInt("ls_include_contained", 1) != 0;
+				st.cfgRange = ClampFloat(GetConfigFloat("ls_range", 55.0), 15.0, 90.0);
+				st.cfgMaxVoices = ClampInt(GetConfigInt("ls_max_voices", 4), 1, 8);
+			}
+
+			if (!st.cfgEnabled) {
 				if (st.playing.len() > 0) {
 					HaltAll();
 				}
 				return;
 			}
 
-			local muteUntilExpert = GetConfigInt("ls_mute_until_expert_loot", 0) != 0;
-			if (muteUntilExpert) {
+			if (st.cfgMuteUntilExpert && !st.expertReached) {
 				if (st.expertTarget == null) {
 					st.expertTarget = ResolveExpertLootTarget();
 				}
-				if (!IsExpertLootTargetReached(player, st.expertTarget)) {
+				if (st.lastExpertCheckTime < 0 || simTime - st.lastExpertCheckTime >= EXPERT_CHECK_INTERVAL_MS) {
+					st.lastExpertCheckTime = simTime;
+					st.expertReached = IsExpertLootTargetReached(player, st.expertTarget);
+				}
+				if (!st.expertReached) {
 					if (st.playing.len() > 0) {
 						HaltAll();
 					}
@@ -442,43 +462,44 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 				}
 			}
 
-			local includeContained = GetConfigInt("ls_include_contained", 1) != 0;
+			local includeContained = st.cfgIncludeContained;
 
-			// Immediate collection cutoff on every active sim frame.
-			local toStop = [];
-			foreach (emitter, trackedLoot in st.playing) {
-				if (emitter <= 0 || !Object.Exists(emitter)) {
-					toStop.append(emitter);
-					continue;
-				}
-				local stillValid = false;
-				foreach (lootId in trackedLoot) {
-					if (IsLootObject(lootId) && ResolveEmitter(lootId, player, includeContained) == emitter) {
-						stillValid = true;
-						break;
+			// Immediate collection cutoff on active sim frames when voices are playing.
+			if (st.playing.len() > 0) {
+				local toStop = null;
+				foreach (emitter, trackedLoot in st.playing) {
+					if (emitter <= 0 || !Object.Exists(emitter)) {
+						if (toStop == null) toStop = [];
+						toStop.append(emitter);
+						continue;
+					}
+					local stillValid = false;
+					foreach (lootId in trackedLoot) {
+						if (IsLootObject(lootId) && ResolveEmitter(lootId, player, includeContained) == emitter) {
+							stillValid = true;
+							break;
+						}
+					}
+					if (!stillValid) {
+						if (toStop == null) toStop = [];
+						toStop.append(emitter);
 					}
 				}
-				if (!stillValid) {
-					toStop.append(emitter);
+				if (toStop != null) {
+					foreach (emitter in toStop) {
+						HaltEmitter(emitter);
+						if (emitter in st.playing) {
+							delete st.playing[emitter];
+						}
+					}
 				}
-			}
-			foreach (emitter in toStop) {
-				HaltEmitter(emitter);
-				if (emitter in st.playing) {
-					delete st.playing[emitter];
-				}
-			}
-
-			if (st.lastScanTime < 0 || simTime - st.lastScanTime >= SCAN_INTERVAL_MS) {
-				st.lastScanTime = simTime;
-				st.lootIds = ScanMissionLoot();
 			}
 
 			if (st.lastUpdateTime < 0 || simTime - st.lastUpdateTime >= UPDATE_INTERVAL_MS) {
 				st.lastUpdateTime = simTime;
 
-				local range = ClampFloat(GetConfigFloat("ls_range", 55.0), 15.0, 90.0);
-				local maxVoices = ClampInt(GetConfigInt("ls_max_voices", 4), 1, 8);
+				local range = st.cfgRange;
+				local maxVoices = st.cfgMaxVoices;
 				local pPos = null;
 				try {
 					pPos = Object.Position(player);
@@ -490,35 +511,42 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 				}
 
 				local emitterLoot = {};
+				local remainingLoot = [];
 				foreach (lootId in st.lootIds) {
 					if (!IsLootObject(lootId)) {
 						continue;
 					}
 					local emitter = ResolveEmitter(lootId, player, includeContained);
-					if (emitter <= 0) {
-						continue;
+					if (emitter > 0) {
+						remainingLoot.append(lootId);
+						if (!(emitter in emitterLoot)) {
+							emitterLoot[emitter] <- [];
+						}
+						emitterLoot[emitter].append(lootId);
+					} else if (!includeContained && Link.AnyExist("Contains", 0, lootId) && !Link.AnyExist("Contains", player, lootId)) {
+						remainingLoot.append(lootId);
 					}
-					if (!(emitter in emitterLoot)) {
-						emitterLoot[emitter] <- [];
-					}
-					emitterLoot[emitter].append(lootId);
 				}
+				st.lootIds = remainingLoot;
 
+				local rangeSq = range * range;
+				local maxRange = range + HYSTERESIS_FT;
+				local maxRangeSq = maxRange * maxRange;
 				local candidates = [];
 				foreach (emitter, _ in emitterLoot) {
-					local dist = 0.0;
+					local distSq = 0.0;
 					try {
 						local ePos = Object.Position(emitter);
 						local dx = ePos.x - pPos.x;
 						local dy = ePos.y - pPos.y;
 						local dz = ePos.z - pPos.z;
-						dist = sqrt(dx * dx + dy * dy + dz * dz);
+						distSq = dx * dx + dy * dy + dz * dz;
 					} catch (e) {
 						continue;
 					}
-					local maxDist = (emitter in st.playing) ? (range + HYSTERESIS_FT) : range;
-					if (dist <= maxDist) {
-						candidates.append({ emitter = emitter, dist = dist });
+					local limitSq = (emitter in st.playing) ? maxRangeSq : rangeSq;
+					if (distSq <= limitSq) {
+						candidates.append({ emitter = emitter, dist = sqrt(distSq) });
 					}
 				}
 
