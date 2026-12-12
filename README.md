@@ -54,7 +54,7 @@ folder:
 
 ## Credits
 
-- **Magic Sparkle sound effect:** `liecio` (`liecio-magic-sparkle-190030`).
+- **Shimmer sound effect:** `liecio` (Pixabay, asset #190030).
 
 ## Changelog
 
