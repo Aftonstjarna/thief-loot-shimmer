@@ -598,4 +598,4 @@ class LootShimmerOverlay extends IDarkOverlayHandler {
 
 g_LootShimmerOverlay <- LootShimmerOverlay();
 DarkOverlay.AddHandler(g_LootShimmerOverlay);
-print("[LootShimmer] Loot Shimmer v1.0.0-beta.1 registered.");
+print("[LootShimmer] Loot Shimmer v1.0.0 registered.");

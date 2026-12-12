@@ -58,8 +58,8 @@ folder:
 
 ## Changelog
 
-### v1.0.0-beta.1
-- Initial beta release (pending playtesting): added player-only positional shimmer audio (`ae_lootsp.wav`) for nearby uncollected loot with native 3D distance attenuation, immediate cutoff on collection, container/NPC emitter support, and MCM configuration (`ls_enabled`, `ls_range`, `ls_max_voices`, `ls_include_contained`, `ls_mute_until_expert_loot`).
+### v1.0.0
+- Initial stable release: adds a player-only 3D positional shimmer sound to nearby uncollected loot (including chest, footlocker, and NPC belt loot) with native distance attenuation and room acoustics, immediate cutoff upon collection, and optional MCM / `cam_user.cfg` settings (`ls_enabled`, `ls_range`, `ls_max_voices`, `ls_include_contained`, `ls_mute_until_expert_loot`).
 
 ## AI Notice
 

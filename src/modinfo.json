@@ -1,6 +1,6 @@
 {
   "title": "Loot Shimmer",
   "author": "Aftonstjarna",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0",
   "description": "Makes uncollected loot emit a 3D magical shimmer sound that drops off with distance, is audible only to the player, and stops when collected. Includes optional MCM settings."
 }
