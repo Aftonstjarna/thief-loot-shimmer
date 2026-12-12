@@ -21,7 +21,8 @@ g_LootSparkleState <- {
 	lastScanTime = -1,
 	lastUpdateTime = -1,
 	lootIds = [],
-	playing = {}
+	playing = {},
+	expertTarget = null
 };
 
 class LootSparkleOverlay extends IDarkOverlayHandler {
@@ -75,6 +76,186 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 		} catch (e) {
 		}
 		return defaultVal;
+	}
+
+	function GetQuestInt(name) {
+		try {
+			if (Quest.Exists(name)) {
+				return Quest.Get(name).tointeger();
+			}
+		} catch (e) {
+		}
+		return 0;
+	}
+
+	function GetQuestIntDefault(name, defaultVal) {
+		try {
+			if (Quest.Exists(name)) {
+				return Quest.Get(name).tointeger();
+			}
+		} catch (e) {
+		}
+		return defaultVal;
+	}
+
+	function GetCurrentFMName() {
+		try {
+			local fm = string();
+			Version.GetCurrentFM(fm);
+			return fm.tostring().tolower();
+		} catch (e) {
+		}
+		return "";
+	}
+
+	function ResolveExpertLootTarget() {
+		local hasTarget = false;
+		local reqTotal = 0;
+		local reqGold = 0;
+		local reqGems = 0;
+		local reqGoods = 0;
+		local goalIndices = [];
+
+		for (local i = 0; i < 32; i++) {
+			local kLoot = "goal_loot_" + i;
+			local kGold = "goal_gold_" + i;
+			local kGems = "goal_gems_" + i;
+			local kGoods = "goal_goods_" + i;
+			if (!Quest.Exists(kLoot) && !Quest.Exists(kGold) && !Quest.Exists(kGems) && !Quest.Exists(kGoods)) {
+				continue;
+			}
+			local minDiff = GetQuestIntDefault("goal_min_diff_" + i, 0);
+			local maxDiff = GetQuestIntDefault("goal_max_diff_" + i, 2);
+			if (2 < minDiff || 2 > maxDiff) {
+				continue;
+			}
+			if (GetQuestInt("goal_reverse_" + i) != 0) {
+				continue;
+			}
+			local vLoot = GetQuestInt(kLoot);
+			local vGold = GetQuestInt(kGold);
+			local vGems = GetQuestInt(kGems);
+			local vGoods = GetQuestInt(kGoods);
+			if (vLoot <= 0 && vGold <= 0 && vGems <= 0 && vGoods <= 0) {
+				continue;
+			}
+			hasTarget = true;
+			if (vLoot > reqTotal) {
+				reqTotal = vLoot;
+			}
+			if (vGold > reqGold) {
+				reqGold = vGold;
+			}
+			if (vGems > reqGems) {
+				reqGems = vGems;
+			}
+			if (vGoods > reqGoods) {
+				reqGoods = vGoods;
+			}
+			goalIndices.append(i);
+		}
+
+		if (!hasTarget) {
+			local fm = GetCurrentFMName();
+			if (fm == "" || fm == "tdp_1998") {
+				local mis = 0;
+				try {
+					mis = DarkGame.GetCurrentMission();
+				} catch (e) {
+					mis = 0;
+				}
+				if (mis == 2) {
+					hasTarget = true;
+					reqTotal = 700;
+					goalIndices = [4];
+				} else if (mis == 3) {
+					hasTarget = true;
+					reqTotal = 1000;
+					goalIndices = [6];
+				} else if (mis == 4) {
+					hasTarget = true;
+					reqTotal = 2000;
+					goalIndices = [3];
+				} else if (mis == 5) {
+					hasTarget = true;
+					reqTotal = 2000;
+					goalIndices = [6];
+				} else if (mis == 6) {
+					hasTarget = true;
+					reqTotal = 1500;
+					goalIndices = [2];
+				} else if (mis == 7) {
+					hasTarget = true;
+					reqTotal = 2000;
+					goalIndices = [5];
+				} else if (mis == 9) {
+					hasTarget = true;
+					reqTotal = 2000;
+					reqGems = 500;
+					goalIndices = [2];
+				} else if (mis == 10) {
+					hasTarget = true;
+					reqTotal = 2400;
+					goalIndices = [4];
+				}
+			}
+		}
+
+		return {
+			hasTarget = hasTarget,
+			total = reqTotal,
+			gold = reqGold,
+			gems = reqGems,
+			goods = reqGoods,
+			goalIndices = goalIndices
+		};
+	}
+
+	function IsExpertLootTargetReached(player, target) {
+		if (target == null || !target.hasTarget) {
+			return true;
+		}
+
+		if (GetQuestInt("difficulty") == 2 && target.goalIndices.len() > 0) {
+			local allDone = true;
+			foreach (idx in target.goalIndices) {
+				if (GetQuestInt("goal_state_" + idx) != 1) {
+					allDone = false;
+					break;
+				}
+			}
+			if (allDone) {
+				return true;
+			}
+		}
+
+		local invGold = 0;
+		local invGems = 0;
+		local invArt = 0;
+		foreach (l in Link.GetAll("Contains", player, 0)) {
+			local item = sLink(l).dest;
+			if (item <= 0 || !Object.Exists(item) || !Property.Possessed(item, "Loot")) {
+				continue;
+			}
+			invGold += GetLootFieldInt(item, "Gold");
+			invGems += GetLootFieldInt(item, "Gems");
+			invArt += GetLootFieldInt(item, "Art");
+		}
+
+		local playerTotal = GetQuestInt("TOTAL_LOOT") + invGold + invGems + invArt;
+		local propGold = Property.Possessed(player, "Loot") ? GetLootFieldInt(player, "Gold") : 0;
+		local propGems = Property.Possessed(player, "Loot") ? GetLootFieldInt(player, "Gems") : 0;
+		local propArt = Property.Possessed(player, "Loot") ? GetLootFieldInt(player, "Art") : 0;
+		local playerGold = (invGold > propGold) ? invGold : propGold;
+		local playerGems = (invGems > propGems) ? invGems : propGems;
+		local playerGoods = (invArt > propArt) ? invArt : propArt;
+
+		return (
+			playerTotal >= target.total &&
+			playerGold >= target.gold &&
+			playerGems >= target.gems &&
+			playerGoods >= target.goods
+		);
 	}
 
 	function GetLootFieldInt(obj, field) {
@@ -230,6 +411,7 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 				st.lastScanTime = simTime;
 				st.lastUpdateTime = -1000;
 				st.lootIds = ScanMissionLoot();
+				st.expertTarget = ResolveExpertLootTarget();
 				HaltStaleLoops(st.lootIds, player);
 				return;
 			}
@@ -245,6 +427,19 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 					HaltAll();
 				}
 				return;
+			}
+
+			local muteUntilExpert = GetConfigInt("ls_mute_until_expert_loot", 0) != 0;
+			if (muteUntilExpert) {
+				if (st.expertTarget == null) {
+					st.expertTarget = ResolveExpertLootTarget();
+				}
+				if (!IsExpertLootTargetReached(player, st.expertTarget)) {
+					if (st.playing.len() > 0) {
+						HaltAll();
+					}
+					return;
+				}
 			}
 
 			local includeContained = GetConfigInt("ls_include_contained", 1) != 0;

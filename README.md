@@ -10,7 +10,7 @@ Makes uncollected loot in *Thief: The Dark Project Remastered* emit a 3D magical
 - **Player-only audio:** Triggers direct positional audio without emitting AI sound stimuli, so guards and other creatures never react to the sparkle.
 - **Immediate collection cutoff:** Halts the loop as soon as a piece of loot is picked up or destroyed, and supports loot stored inside chests, footlockers, or carried on NPC belts.
 - **Save-safe & mission-wide:** Works across all base missions, *Thief Gold* missions, Fan Missions, and existing savegames without modifying mission files.
-- **Optional MCM settings:** Toggle the cue, set the audible range (`25`–`85 ft`), cap simultaneous voices (`1`–`8`), and choose whether chest/belt loot emits sound under **Extras → Mod Config → Loot Sparkle**.
+- **Optional MCM settings:** Toggle the cue, set the audible range (`25`–`85 ft`), cap simultaneous voices (`1`–`8`), choose whether chest/belt loot emits sound, and optionally mute sparkles until the mission's Expert loot target is reached under **Extras → Mod Config → Loot Sparkle**.
 
 ## Installation
 
@@ -50,6 +50,7 @@ folder:
 | `ls_range <float>` | `55` | Maximum distance in feet at which uncollected loot starts sparkling (clamped `15`–`90`). |
 | `ls_max_voices <int>` | `4` | Maximum number of closest loot sources playing simultaneously (clamped `1`–`8`). |
 | `ls_include_contained <0\|1>` | `1` | Also emit sparkle audio from containers and NPCs holding uncollected loot. |
+| `ls_mute_until_expert_loot <0\|1>` | `0` | Mute loot sparkles until the mission's Expert loot target has been reached (applies on all difficulties; unmuted in missions with no loot target). |
 
 ## Credits
 
@@ -58,7 +59,7 @@ folder:
 ## Changelog
 
 ### v1.0.0-beta.1
-- Initial beta release (pending playtesting): added player-only positional sparkle audio (`ae_lootsp.wav`) for nearby uncollected loot with native 3D distance attenuation, immediate cutoff on collection, container/NPC emitter support, and MCM configuration (`ls_enabled`, `ls_range`, `ls_max_voices`, `ls_include_contained`).
+- Initial beta release (pending playtesting): added player-only positional sparkle audio (`ae_lootsp.wav`) for nearby uncollected loot with native 3D distance attenuation, immediate cutoff on collection, container/NPC emitter support, and MCM configuration (`ls_enabled`, `ls_range`, `ls_max_voices`, `ls_include_contained`, `ls_mute_until_expert_loot`).
 
 ## AI Notice
 
