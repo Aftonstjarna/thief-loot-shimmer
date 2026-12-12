@@ -52,7 +52,7 @@ if mcm_registry and mcm_registry.register then
                 var = "ls_mute_until_expert_loot",
                 label = "Mute Until Expert Loot Target",
                 default = 0,
-                desc = "Keep loot sparkles muted until the mission's Expert loot target has been reached (applies on all difficulties; unmuted in missions without a loot target)."
+                desc = "Keep loot sparkles muted until the Expert loot target for the mission has been reached (applies on all difficulties; unmuted in missions without a loot target)."
             }
         }
     })
