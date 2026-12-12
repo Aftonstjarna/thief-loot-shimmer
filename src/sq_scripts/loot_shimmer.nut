@@ -1,20 +1,20 @@
-// Loot Sparkle (ae_ls.kpf)
-// Makes uncollected loot emit a 3D magical sparkle loop that drops off with distance,
+// Loot Shimmer (ae_ls.kpf)
+// Makes uncollected loot emit a 3D magical shimmer loop that drops off with distance,
 // is audible only to the player, and halts immediately when collected.
 
-if ("g_LootSparkleOverlay" in getroottable() && g_LootSparkleOverlay != null) {
+if ("g_LootShimmerOverlay" in getroottable() && g_LootShimmerOverlay != null) {
 	try {
-		g_LootSparkleOverlay.HaltAll();
+		g_LootShimmerOverlay.HaltAll();
 	} catch (e) {
 	}
 	try {
-		DarkOverlay.RemoveHandler(g_LootSparkleOverlay);
+		DarkOverlay.RemoveHandler(g_LootShimmerOverlay);
 	} catch (e) {
 	}
-	g_LootSparkleOverlay = null;
+	g_LootShimmerOverlay = null;
 }
 
-g_LootSparkleState <- {
+g_LootShimmerState <- {
 	initialized = false,
 	lastPlayer = 0,
 	lastSimTime = -1,
@@ -32,7 +32,7 @@ g_LootSparkleState <- {
 	expertTarget = null
 };
 
-class LootSparkleOverlay extends IDarkOverlayHandler {
+class LootShimmerOverlay extends IDarkOverlayHandler {
 	static SAMPLE_NAME = "ae_lootsp";
 	static SOUND_LOOP = 1; // eSoundSpecial.kSoundLoop
 	static CONFIG_CHECK_INTERVAL_MS = 250;
@@ -359,7 +359,7 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 	}
 
 	function HaltAll() {
-		local st = g_LootSparkleState;
+		local st = g_LootShimmerState;
 		local keys = [];
 		foreach (emitter, _ in st.playing) {
 			keys.append(emitter);
@@ -406,7 +406,7 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 				return;
 			}
 
-			local st = g_LootSparkleState;
+			local st = g_LootShimmerState;
 			local simTime = Engine.SimTime();
 			local reloaded = (!st.initialized || player != st.lastPlayer || simTime < st.lastSimTime || (st.lastSimTime >= 0 && simTime - st.lastSimTime > 5000));
 
@@ -591,11 +591,11 @@ class LootSparkleOverlay extends IDarkOverlayHandler {
 				}
 			}
 		} catch (e) {
-			print("[LootSparkle] Error in DrawHUD: " + e);
+			print("[LootShimmer] Error in DrawHUD: " + e);
 		}
 	}
 }
 
-g_LootSparkleOverlay <- LootSparkleOverlay();
-DarkOverlay.AddHandler(g_LootSparkleOverlay);
-print("[LootSparkle] Loot Sparkle v1.0.0-beta.1 registered.");
+g_LootShimmerOverlay <- LootShimmerOverlay();
+DarkOverlay.AddHandler(g_LootShimmerOverlay);
+print("[LootShimmer] Loot Shimmer v1.0.0-beta.1 registered.");

@@ -1,16 +1,16 @@
 if mcm_registry and mcm_registry.register then
     mcm_registry.register({
-        id = "loot_sparkle",
-        title = "Loot Sparkle",
-        subtitle = "Positional sparkle audio cue for nearby uncollected loot",
+        id = "loot_shimmer",
+        title = "Loot Shimmer",
+        subtitle = "Positional shimmer audio cue for nearby uncollected loot",
         items = {
             { type = "header", label = "Settings (cam_user.cfg)" },
             {
                 type = "bool",
                 var = "ls_enabled",
-                label = "Loot Sparkle Audio",
+                label = "Loot Shimmer Audio",
                 default = 1,
-                desc = "Play a player-only positional sparkle loop on nearby uncollected loot."
+                desc = "Play a player-only positional shimmer loop on nearby uncollected loot."
             },
             {
                 type = "choice",
@@ -24,7 +24,7 @@ if mcm_registry and mcm_registry.register then
                     { "70", "70 ft", aliases = { "70.0" } },
                     { "85", "85 ft", aliases = { "85.0" } }
                 },
-                desc = "Maximum distance in feet at which nearby uncollected loot starts sparkling."
+                desc = "Maximum distance in feet at which nearby uncollected loot starts shimmering."
             },
             {
                 type = "choice",
@@ -45,14 +45,14 @@ if mcm_registry and mcm_registry.register then
                 var = "ls_include_contained",
                 label = "Include Chest & Belt Loot",
                 default = 1,
-                desc = "Emit sparkle audio from chests, footlockers, and NPCs holding uncollected loot."
+                desc = "Emit shimmer audio from chests, footlockers, and NPCs holding uncollected loot."
             },
             {
                 type = "bool",
                 var = "ls_mute_until_expert_loot",
                 label = "Mute Until Expert Loot Target",
                 default = 0,
-                desc = "Keep loot sparkles muted until the Expert loot target for the mission has been reached (applies on all difficulties; unmuted in missions without a loot target)."
+                desc = "Keep loot shimmer muted until the Expert loot target for the mission has been reached (applies on all difficulties; unmuted in missions without a loot target)."
             }
         }
     })
